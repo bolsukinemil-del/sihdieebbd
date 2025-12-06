@@ -1,0 +1,495 @@
+-- ====================================
+-- TROLL MENU - Троль меню
+-- Для развлечения в игре
+-- ====================================
+
+print("[TROLL MENU] Загрузка троль меню...")
+
+-- Services
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+local HttpService = game:GetService("HttpService")
+
+-- Создаем интерфейс
+local TrollGUI = Instance.new("ScreenGui")
+TrollGUI.Name = "TrollMenu_" .. HttpService:GenerateGUID(false)
+TrollGUI.ResetOnSpawn = false
+TrollGUI.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+TrollGUI.Parent = game:GetService("CoreGui") or LocalPlayer:WaitForChild("PlayerGui")
+
+-- Главная кнопка
+local MainBtn = Instance.new("TextButton")
+MainBtn.Name = "TrollBtn"
+MainBtn.Text = "😈 ТРОЛЬ"
+MainBtn.Size = UDim2.new(0, 80, 0, 80)
+MainBtn.Position = UDim2.new(1, -90, 0.5, -40)
+MainBtn.BackgroundColor3 = Color3.fromRGB(50, 20, 20)
+MainBtn.TextColor3 = Color3.fromRGB(255, 100, 100)
+MainBtn.Font = Enum.Font.GothamBlack
+MainBtn.TextSize = 16
+MainBtn.BorderSizePixel = 0
+MainBtn.ZIndex = 100
+MainBtn.Parent = TrollGUI
+
+local BtnCorner = Instance.new("UICorner")
+BtnCorner.CornerRadius = UDim.new(0, 12)
+BtnCorner.Parent = MainBtn
+
+local BtnStroke = Instance.new("UIStroke")
+BtnStroke.Color = Color3.fromRGB(150, 50, 50)
+BtnStroke.Thickness = 2
+BtnStroke.Parent = MainBtn
+
+-- Эффекты кнопки
+MainBtn.MouseEnter:Connect(function()
+    MainBtn.BackgroundColor3 = Color3.fromRGB(70, 30, 30)
+    MainBtn.TextColor3 = Color3.fromRGB(255, 150, 150)
+end)
+
+MainBtn.MouseLeave:Connect(function()
+    MainBtn.BackgroundColor3 = Color3.fromRGB(50, 20, 20)
+    MainBtn.TextColor3 = Color3.fromRGB(255, 100, 100)
+end)
+
+-- Основное меню
+local MainMenu = Instance.new("Frame")
+MainMenu.Name = "MainMenu"
+MainMenu.Size = UDim2.new(0, 350, 0, 500)
+MainMenu.Position = UDim2.new(1, -370, 0.5, -250)
+MainMenu.BackgroundColor3 = Color3.fromRGB(30, 20, 25)
+MainMenu.BorderSizePixel = 0
+MainMenu.Active = true
+MainMenu.Draggable = true
+MainMenu.Visible = false
+MainMenu.ZIndex = 99
+MainMenu.Parent = TrollGUI
+
+local MenuCorner = Instance.new("UICorner")
+MenuCorner.CornerRadius = UDim.new(0, 12)
+MenuCorner.Parent = MainMenu
+
+local MenuStroke = Instance.new("UIStroke")
+MenuStroke.Color = Color3.fromRGB(100, 40, 40)
+MenuStroke.Thickness = 2
+MenuStroke.Parent = MainMenu
+
+-- Заголовок
+local Title = Instance.new("TextLabel")
+Title.Name = "Title"
+Title.Text = "😈 ТРОЛЬ МЕНЮ\n👥 Выбери игрока и действие"
+Title.Size = UDim2.new(1, 0, 0, 70)
+Title.Position = UDim2.new(0, 0, 0, 0)
+Title.BackgroundColor3 = Color3.fromRGB(40, 25, 30)
+Title.TextColor3 = Color3.fromRGB(255, 150, 150)
+Title.Font = Enum.Font.GothamBlack
+Title.TextSize = 16
+Title.TextYAlignment = Enum.TextYAlignment.Center
+Title.BorderSizePixel = 0
+Title.Parent = MainMenu
+
+local TitleCorner = Instance.new("UICorner")
+TitleCorner.CornerRadius = UDim.new(0, 12)
+TitleCorner.Parent = Title
+
+-- Список игроков
+local PlayersScroll = Instance.new("ScrollingFrame")
+PlayersScroll.Name = "PlayersScroll"
+PlayersScroll.Size = UDim2.new(1, -20, 0, 250)
+PlayersScroll.Position = UDim2.new(0, 10, 0, 80)
+PlayersScroll.BackgroundTransparency = 1
+PlayersScroll.BorderSizePixel = 0
+PlayersScroll.ScrollBarThickness = 5
+PlayersScroll.ScrollBarImageColor3 = Color3.fromRGB(100, 40, 40)
+PlayersScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+PlayersScroll.Parent = MainMenu
+
+-- Панель действий (скрыта пока не выбран игрок)
+local ActionsFrame = Instance.new("Frame")
+ActionsFrame.Name = "ActionsFrame"
+ActionsFrame.Size = UDim2.new(1, -20, 0, 150)
+ActionsFrame.Position = UDim2.new(0, 10, 0, 340)
+ActionsFrame.BackgroundColor3 = Color3.fromRGB(40, 25, 30)
+ActionsFrame.BorderSizePixel = 0
+ActionsFrame.Visible = false
+ActionsFrame.Parent = MainMenu
+
+local ActionsCorner = Instance.new("UICorner")
+ActionsCorner.CornerRadius = UDim.new(0, 8)
+ActionsCorner.Parent = ActionsFrame
+
+local SelectedPlayerLabel = Instance.new("TextLabel")
+SelectedPlayerLabel.Name = "SelectedPlayerLabel"
+SelectedPlayerLabel.Text = "Выбран: НИКТО"
+SelectedPlayerLabel.Size = UDim2.new(1, -20, 0, 30)
+SelectedPlayerLabel.Position = UDim2.new(0, 10, 0, 10)
+SelectedPlayerLabel.BackgroundTransparency = 1
+SelectedPlayerLabel.TextColor3 = Color3.fromRGB(255, 150, 150)
+SelectedPlayerLabel.Font = Enum.Font.GothamBold
+SelectedPlayerLabel.TextSize = 14
+SelectedPlayerLabel.Parent = ActionsFrame
+
+-- Переменные
+local SelectedPlayer = nil
+
+-- Функция создания кнопки игрока
+local function CreatePlayerButton(player, yOffset)
+    local playerFrame = Instance.new("Frame")
+    playerFrame.Name = "Player_" .. player.UserId
+    playerFrame.Size = UDim2.new(1, 0, 0, 50)
+    playerFrame.Position = UDim2.new(0, 0, 0, yOffset)
+    playerFrame.BackgroundColor3 = Color3.fromRGB(50, 35, 40)
+    playerFrame.BorderSizePixel = 0
+    
+    local playerCorner = Instance.new("UICorner")
+    playerCorner.CornerRadius = UDim.new(0, 8)
+    playerCorner.Parent = playerFrame
+    
+    -- Аватар
+    local avatar = Instance.new("ImageLabel")
+    avatar.Name = "Avatar"
+    avatar.Size = UDim2.new(0, 40, 0, 40)
+    avatar.Position = UDim2.new(0, 5, 0.5, -20)
+    avatar.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+    avatar.BorderSizePixel = 0
+    avatar.Image = "https://www.roblox.com/headshot-thumbnail/image?userId=" .. player.UserId .. "&width=150&height=150&format=png"
+    avatar.Parent = playerFrame
+    
+    local avatarCorner = Instance.new("UICorner")
+    avatarCorner.CornerRadius = UDim.new(0, 20)
+    avatarCorner.Parent = avatar
+    
+    -- Имя игрока
+    local nameLabel = Instance.new("TextLabel")
+    nameLabel.Name = "NameLabel"
+    nameLabel.Text = "👤 " .. player.Name
+    nameLabel.Size = UDim2.new(0.5, -10, 1, 0)
+    nameLabel.Position = UDim2.new(0, 55, 0, 0)
+    nameLabel.BackgroundTransparency = 1
+    nameLabel.TextColor3 = Color3.fromRGB(220, 180, 180)
+    nameLabel.Font = Enum.Font.Gotham
+    nameLabel.TextSize = 14
+    nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+    nameLabel.TextWrapped = true
+    nameLabel.Parent = playerFrame
+    
+    -- Кнопка выбора
+    local selectBtn = Instance.new("TextButton")
+    selectBtn.Name = "SelectBtn"
+    selectBtn.Text = "🎯 ВЫБРАТЬ"
+    selectBtn.Size = UDim2.new(0, 80, 0, 35)
+    selectBtn.Position = UDim2.new(0.7, 5, 0.5, -17)
+    selectBtn.BackgroundColor3 = Color3.fromRGB(100, 40, 40)
+    selectBtn.TextColor3 = Color3.fromRGB(255, 200, 200)
+    selectBtn.Font = Enum.Font.GothamBold
+    selectBtn.TextSize = 12
+    selectBtn.AutoButtonColor = false
+    
+    local selectCorner = Instance.new("UICorner")
+    selectCorner.CornerRadius = UDim.new(0, 6)
+    selectCorner.Parent = selectBtn
+    
+    -- Эффект при наведении
+    selectBtn.MouseEnter:Connect(function()
+        selectBtn.BackgroundColor3 = Color3.fromRGB(130, 50, 50)
+    end)
+    
+    selectBtn.MouseLeave:Connect(function()
+        selectBtn.BackgroundColor3 = Color3.fromRGB(100, 40, 40)
+    end)
+    
+    -- Обработка выбора
+    selectBtn.MouseButton1Click:Connect(function()
+        -- Сбрасываем выделение у всех
+        for _, frame in pairs(PlayersScroll:GetChildren()) do
+            if frame:IsA("Frame") and frame:FindFirstChild("SelectBtn") then
+                frame.BackgroundColor3 = Color3.fromRGB(50, 35, 40)
+                frame.SelectBtn.Text = "🎯 ВЫБРАТЬ"
+                frame.SelectBtn.BackgroundColor3 = Color3.fromRGB(100, 40, 40)
+            end
+        end
+        
+        -- Выделяем выбранного
+        playerFrame.BackgroundColor3 = Color3.fromRGB(70, 40, 45)
+        selectBtn.Text = "✅ ВЫБРАН"
+        selectBtn.BackgroundColor3 = Color3.fromRGB(60, 140, 60)
+        
+        -- Сохраняем выбранного игрока
+        SelectedPlayer = player
+        
+        -- Показываем панель действий
+        SelectedPlayerLabel.Text = "Выбран: " .. player.Name
+        ActionsFrame.Visible = true
+    end)
+    
+    selectBtn.Parent = playerFrame
+    playerFrame.Parent = PlayersScroll
+    
+    return playerFrame
+end
+
+-- Функция обновления списка игроков
+local function UpdatePlayersList()
+    -- Очищаем старый список
+    for _, child in pairs(PlayersScroll:GetChildren()) do
+        if child:IsA("Frame") and child.Name:match("Player_") then
+            child:Destroy()
+        end
+    end
+    
+    -- Сбрасываем выбор
+    SelectedPlayer = nil
+    SelectedPlayerLabel.Text = "Выбран: НИКТО"
+    ActionsFrame.Visible = false
+    
+    -- Добавляем игроков (кроме себя)
+    local yOffset = 0
+    
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer then
+            CreatePlayerButton(player, yOffset)
+            yOffset = yOffset + 55
+        end
+    end
+    
+    -- Обновляем размер канваса
+    PlayersScroll.CanvasSize = UDim2.new(0, 0, 0, yOffset)
+    
+    -- Надпись если игроков нет
+    if yOffset == 0 then
+        local noPlayers = Instance.new("TextLabel")
+        noPlayers.Text = "👻 Нет других игроков для троллинга"
+        noPlayers.Size = UDim2.new(1, 0, 0, 50)
+        noPlayers.Position = UDim2.new(0, 0, 0, 0)
+        noPlayers.BackgroundTransparency = 1
+        noPlayers.TextColor3 = Color3.fromRGB(150, 100, 100)
+        noPlayers.Font = Enum.Font.Gotham
+        noPlayers.TextSize = 14
+        noPlayers.Parent = PlayersScroll
+    end
+end
+
+-- Создаем кнопки действий
+local function CreateActionButtons()
+    -- Кнопка "Черный экран"
+    local blackScreenBtn = Instance.new("TextButton")
+    blackScreenBtn.Name = "BlackScreenBtn"
+    blackScreenBtn.Text = "⬛ ЧЕРНЫЙ ЭКРАН (10 сек)"
+    blackScreenBtn.Size = UDim2.new(1, -20, 0, 40)
+    blackScreenBtn.Position = UDim2.new(0, 10, 0, 50)
+    blackScreenBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+    blackScreenBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+    blackScreenBtn.Font = Enum.Font.GothamBold
+    blackScreenBtn.TextSize = 14
+    blackScreenBtn.AutoButtonColor = false
+    
+    local blackCorner = Instance.new("UICorner")
+    blackCorner.CornerRadius = UDim.new(0, 6)
+    blackCorner.Parent = blackScreenBtn
+    
+    -- Эффекты
+    blackScreenBtn.MouseEnter:Connect(function()
+        blackScreenBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+        blackScreenBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    end)
+    
+    blackScreenBtn.MouseLeave:Connect(function()
+        blackScreenBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+        blackScreenBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+    end)
+    
+    -- Функция черного экрана
+    blackScreenBtn.MouseButton1Click:Connect(function()
+        if not SelectedPlayer then return end
+        
+        print("[TROLL] Черный экран для: " .. SelectedPlayer.Name)
+        
+        -- Создаем черный экран у игрока
+        if SelectedPlayer:FindFirstChild("PlayerGui") then
+            local blackGui = Instance.new("ScreenGui")
+            blackGui.Name = "BlackScreen_Troll"
+            blackGui.ResetOnSpawn = false
+            blackGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+            blackGui.Parent = SelectedPlayer:WaitForChild("PlayerGui")
+            
+            -- Полностью черный фон
+            local blackFrame = Instance.new("Frame")
+            blackFrame.Name = "BlackFrame"
+            blackFrame.Size = UDim2.new(1, 0, 1, 0)
+            blackFrame.Position = UDim2.new(0, 0, 0, 0)
+            blackFrame.BackgroundColor3 = Color3.new(0, 0, 0)
+            blackFrame.BorderSizePixel = 0
+            blackFrame.ZIndex = 9999
+            blackFrame.Parent = blackGui
+            
+            -- Сообщение
+            local message = Instance.new("TextLabel")
+            message.Name = "Message"
+            message.Text = "😈 ВАС ЗАТРОЛИЛИ!\n\n⬛ ЧЕРНЫЙ ЭКРАН НА 10 СЕКУНД"
+            message.Size = UDim2.new(1, 0, 0.3, 0)
+            message.Position = UDim2.new(0, 0, 0.35, 0)
+            message.BackgroundTransparency = 1
+            message.TextColor3 = Color3.new(1, 0.3, 0.3)
+            message.Font = Enum.Font.GothamBlack
+            message.TextSize = 24
+            message.TextWrapped = true
+            message.ZIndex = 10000
+            message.Parent = blackGui
+            
+            -- Таймер
+            local timer = Instance.new("TextLabel")
+            timer.Name = "Timer"
+            timer.Text = "10"
+            timer.Size = UDim2.new(1, 0, 0.2, 0)
+            timer.Position = UDim2.new(0, 0, 0.65, 0)
+            timer.BackgroundTransparency = 1
+            timer.TextColor3 = Color3.new(1, 1, 1)
+            timer.Font = Enum.Font.GothamBlack
+            timer.TextSize = 48
+            timer.ZIndex = 10000
+            timer.Parent = blackGui
+            
+            -- Таймер обратного отсчета
+            coroutine.wrap(function()
+                for i = 10, 1, -1 do
+                    timer.Text = tostring(i)
+                    wait(1)
+                end
+                
+                -- Удаляем через 10 секунд
+                blackGui:Destroy()
+                print("[TROLL] Черный экран удален у: " .. SelectedPlayer.Name)
+            end)()
+            
+            -- Уведомление в чат
+            game:GetService("TextChatService").TextChannels.RBXGeneral:SendAsync(
+                "😈 " .. SelectedPlayer.Name .. " получил черный экран на 10 секунд!"
+            )
+        end
+    end)
+    
+    blackScreenBtn.Parent = ActionsFrame
+    
+    -- Кнопка "Убить/Респавн"
+    local killBtn = Instance.new("TextButton")
+    killBtn.Name = "KillBtn"
+    killBtn.Text = "💀 УБИТЬ (РЕСПАВН)"
+    killBtn.Size = UDim2.new(1, -20, 0, 40)
+    killBtn.Position = UDim2.new(0, 10, 0, 100)
+    killBtn.BackgroundColor3 = Color3.fromRGB(80, 20, 20)
+    killBtn.TextColor3 = Color3.fromRGB(255, 180, 180)
+    killBtn.Font = Enum.Font.GothamBold
+    killBtn.TextSize = 14
+    killBtn.AutoButtonColor = false
+    
+    local killCorner = Instance.new("UICorner")
+    killCorner.CornerRadius = UDim.new(0, 6)
+    killCorner.Parent = killBtn
+    
+    -- Эффекты
+    killBtn.MouseEnter:Connect(function()
+        killBtn.BackgroundColor3 = Color3.fromRGB(110, 30, 30)
+        killBtn.TextColor3 = Color3.fromRGB(255, 220, 220)
+    end)
+    
+    killBtn.MouseLeave:Connect(function()
+        killBtn.BackgroundColor3 = Color3.fromRGB(80, 20, 20)
+        killBtn.TextColor3 = Color3.fromRGB(255, 180, 180)
+    end)
+    
+    -- Функция убийства/респавна
+    killBtn.MouseButton1Click:Connect(function()
+        if not SelectedPlayer then return end
+        
+        print("[TROLL] Респавн для: " .. SelectedPlayer.Name)
+        
+        if SelectedPlayer.Character then
+            -- Находим человечка
+            local humanoid = SelectedPlayer.Character:FindFirstChild("Humanoid")
+            if humanoid then
+                -- Убиваем персонажа
+                humanoid.Health = 0
+                
+                -- Эффект в чат
+                game:GetService("TextChatService").TextChannels.RBXGeneral:SendAsync(
+                    "💀 " .. SelectedPlayer.Name .. " был затроллен и респавнулся!"
+                )
+                
+                -- Сообщение над головой (на 5 секунд)
+                wait(2) -- Ждем смерти
+                
+                if SelectedPlayer.Character then
+                    local head = SelectedPlayer.Character:FindFirstChild("Head")
+                    if head then
+                        local messageGui = Instance.new("BillboardGui")
+                        messageGui.Name = "TrollMessage"
+                        messageGui.Size = UDim2.new(0, 200, 0, 50)
+                        messageGui.StudsOffset = Vector3.new(0, 3, 0)
+                        messageGui.AlwaysOnTop = true
+                        messageGui.Adornee = head
+                        
+                        local messageLabel = Instance.new("TextLabel")
+                        messageLabel.Text = "😈 ЗАТРОЛЛЕН!"
+                        messageLabel.Size = UDim2.new(1, 0, 1, 0)
+                        messageLabel.BackgroundTransparency = 1
+                        messageLabel.TextColor3 = Color3.new(1, 0.3, 0.3)
+                        messageLabel.Font = Enum.Font.GothamBlack
+                        messageLabel.TextSize = 18
+                        messageLabel.Parent = messageGui
+                        
+                        messageGui.Parent = head
+                        
+                        -- Удаляем через 5 секунд
+                        wait(5)
+                        messageGui:Destroy()
+                    end
+                end
+            end
+        end
+    end)
+    
+    killBtn.Parent = ActionsFrame
+end
+
+-- Создаем кнопки действий
+CreateActionButtons()
+
+-- Управление видимостью меню
+MainBtn.MouseButton1Click:Connect(function()
+    MainMenu.Visible = not MainMenu.Visible
+    if MainMenu.Visible then
+        UpdatePlayersList()
+    end
+end)
+
+-- Обновление при добавлении/удалении игроков
+Players.PlayerAdded:Connect(function(player)
+    if MainMenu.Visible then
+        wait(0.5)
+        UpdatePlayersList()
+    end
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+    if MainMenu.Visible then
+        UpdatePlayersList()
+    end
+end)
+
+-- Информация при запуске
+print("\n" .. string.rep("=", 50))
+print("😈 TROLL MENU ЗАГРУЖЕН")
+print(string.rep("=", 50))
+print("📍 Ищите красную кнопку 😈 справа")
+print("🎯 Выбирайте игроков и трольте их")
+print("⬛ Черный экран на 10 секунд")
+print("💀 Респавн игрока")
+print(string.rep("=", 50))
+
+-- Авто-обновление списка
+while true do
+    wait(5)
+    if MainMenu.Visible then
+        UpdatePlayersList()
+    end
+end
